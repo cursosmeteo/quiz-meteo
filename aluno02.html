@@ -175,7 +175,7 @@ function listenForQuestion() {
     const data = snap.val();
     if (!data || data.idx === undefined) return;
     if (data.final) { showFinal(); return; }
-    if (data.idx === -1) { showScreen("screen-waiting"); return; }
+    if (data.idx === -1) { if (currentQIdx !== -1) { totalPts = 0; answered = false; revealedQIdx = -1; } currentQIdx = -1; showScreen("screen-waiting"); return; } // restart by professor resets score
     const elapsed = Math.round((Date.now() - (data.startedAt || 0)) / 1000);
     const remaining = Math.max(0, (data.timeLimit || 20) - elapsed);
     if (remaining <= 0 && !data.revealed) { showScreen("screen-waiting"); return; }
