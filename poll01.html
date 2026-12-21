@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Poll · ATPL 050 · Session 1</title>
+<style>
+:root{--bg:#071731;--card:#0f2d55;--line:rgba(255,255,255,.14);--amber:#f59e0b;--cyan:#38bdf8;--green:#22c55e;--text:#e2e8f0;--muted:#94a3b8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:radial-gradient(ellipse 80% 50% at 90% -10%,rgba(56,189,248,.18),transparent 60%),linear-gradient(160deg,#071731,#0c2a50 60%,#113866);color:var(--text);font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
+header{padding:1rem 1.2rem .6rem;border-bottom:1px solid var(--line)}
+header .k{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);font-weight:700}
+header h1{font-size:1.15rem;margin-top:.15rem}
+main{flex:1;padding:1.2rem;max-width:560px;width:100%;margin:0 auto}
+.screen{display:none}.screen.on{display:block}
+.wait{text-align:center;margin-top:18vh}
+.wait .ico{font-size:3rem}
+.wait p{color:var(--muted);margin-top:.8rem;line-height:1.5}
+.qn{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);font-weight:800}
+.qt{font-size:1.3rem;font-weight:700;line-height:1.35;margin:.35rem 0 1.1rem}
+.hint{color:var(--muted);font-size:.9rem;margin:-.6rem 0 .8rem}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);color:var(--text);font-size:1.05rem;font-weight:600;padding:.95rem 1rem;border-radius:12px;margin-bottom:.6rem;cursor:pointer;font-family:inherit}
+.opt:active{transform:scale(.99)}
+.opt.sel{border-color:var(--amber);background:rgba(245,158,11,.18)}
+.opt .n{display:inline-flex;width:1.7rem;height:1.7rem;border-radius:50%;background:rgba(255,255,255,.1);align-items:center;justify-content:center;margin-right:.7rem;font-size:.9rem}
+input.w{width:100%;font-size:1.1rem;padding:.85rem 1rem;border-radius:12px;border:2px solid var(--line);background:var(--card);color:#fff;margin-bottom:.6rem;font-family:inherit;outline:none}
+input.w:focus{border-color:var(--cyan)}
+.send{width:100%;padding:1rem;border:none;border-radius:12px;background:var(--amber);color:#1f1300;font-size:1.1rem;font-weight:800;cursor:pointer;font-family:inherit}
+.send:disabled{opacity:.4}
+.ok{display:none;margin-top:1rem;padding:.8rem 1rem;border-radius:12px;background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.5);color:#bbf7d0;font-weight:600}
+.ok.on{display:block}
+footer{padding:.8rem 1.2rem;color:var(--muted);font-size:.75rem;text-align:center;border-top:1px solid var(--line)}
+#conn{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;margin-right:.35rem;vertical-align:middle}
+#conn.on{background:var(--green)}
+</style>
+</head>
+<body>
+<header><div class="k">ATPL 050 Meteorology · Session 1</div><h1>Live poll — Before we start</h1></header>
+<main>
+  <div class="screen on" id="scrWait"><div class="wait"><div class="ico">🌤</div><h2 id="waitTitle">You're in!</h2><p id="waitText">Wait for the instructor to open the first question.<br>Keep this page open.</p></div></div>
+  <div class="screen" id="scrQ">
+    <div class="qn" id="qNum"></div>
+    <div class="qt" id="qText"></div>
+    <div id="qBody"></div>
+    <div class="ok" id="qOk">✓ Answer received — you can change it until the next question.</div>
+  </div>
+</main>
+<footer><span id="conn"></span><span id="connTxt">Connecting…</span> · Anonymous · one answer per device</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-database-compat.min.js"></script>
+<script>
+/* ── LIVE POLL — Session 01 · edit questions here (keep the same text in poll01.html and Session01.html) ── */
+var POLL_ID = 's01';
+var POLL_QUESTIONS = [
+  {type:'words',  text:'What comes to mind when you hear “meteorology”?', hint:'Up to 3 words'},
+  {type:'scale',  text:'Meteorology is essential in the ATPL syllabus.'},
+  {type:'choice', text:'What share of aviation accidents and incidents do you think involve weather as a factor?', options:['Less than 5%','5–15%','15–30%','More than 30%']},
+  {type:'scale',  text:'I know how the 050 Meteorology syllabus is structured.'},
+  {type:'scale',  text:'24 sessions are enough to cover the syllabus.'},
+  {type:'scale',  text:'The assessment model (intermediate test, final test, KSA) is clear to me.'}
+];
+var POLL_SCALE = ['Strongly disagree','Disagree','Neutral','Agree','Strongly agree'];
+var POLL_FIREBASE = {
+  apiKey: "AIzaSyAEfZ0FsSFhy1GhKh1jT3BJXrWDd-MwJ68",
+  authDomain: "meteorology-quiz-2b061.firebaseapp.com",
+  databaseURL: "https://meteorology-quiz-2b061-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "meteorology-quiz-2b061",
+  storageBucket: "meteorology-quiz-2b061.firebasestorage.app",
+  messagingSenderId: "595212568307",
+  appId: "1:595212568307:web:e51bc42c187f13a6359986"
+};
+
+var db=null, state={q:-1,run:null}, device=null;
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+try{device=localStorage.getItem('poll_dev');if(!device){device='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem('poll_dev',device);}}
+catch(e){device='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function key(){return 'poll_'+POLL_ID+'_'+state.run+'_'+state.q}
+function myAns(){try{var v=localStorage.getItem(key());return v?JSON.parse(v):null}catch(e){return null}}
+function saveMine(v){try{localStorage.setItem(key(),JSON.stringify(v))}catch(e){}}
+function send(v){
+  if(!db||state.q<0) return;
+  db.ref('polls/'+POLL_ID+'/runs/'+state.run+'/q'+state.q+'/'+device).set(v).then(function(){saveMine(v);$('qOk').classList.add('on');}).catch(function(e){alert('Could not send: '+e.message)});
+}
+function render(){
+  if(state.q<0||state.q>=POLL_QUESTIONS.length||!state.run){
+    $('scrQ').classList.remove('on');$('scrWait').classList.add('on');
+    $('waitTitle').textContent=state.q>=POLL_QUESTIONS.length?'Thank you!':'You’re in!';
+    $('waitText').innerHTML=state.q>=POLL_QUESTIONS.length?'The poll is closed. Look at the screen for the results.':'Wait for the instructor to open the first question.<br>Keep this page open.';
+    return;
+  }
+  var Q=POLL_QUESTIONS[state.q], mine=myAns(), h='';
+  $('scrWait').classList.remove('on');$('scrQ').classList.add('on');
+  $('qNum').textContent='Question '+(state.q+1)+' of '+POLL_QUESTIONS.length;
+  $('qText').textContent=Q.text;
+  $('qOk').classList.toggle('on',mine!==null);
+  if(Q.type==='words'){
+    var w=mine||[];
+    h='<div class="hint">'+esc(Q.hint||'Up to 3 words')+'</div>';
+    for(var i=0;i<3;i++) h+='<input class="w" maxlength="24" autocomplete="off" placeholder="Word '+(i+1)+'" value="'+esc(w[i]||'')+'">';
+    h+='<button class="send" id="wSend">Send</button>';
+    $('qBody').innerHTML=h;
+    $('wSend').onclick=function(){
+      var ws=[].slice.call(document.querySelectorAll('input.w')).map(function(x){return x.value.trim().toLowerCase().replace(/[.#$\/\[\]]/g,'')}).filter(Boolean);
+      if(!ws.length){alert('Write at least one word.');return;}
+      send(ws);
+    };
+  } else {
+    var opts=Q.type==='scale'?POLL_SCALE:Q.options;
+    opts.forEach(function(o,i){
+      var val=Q.type==='scale'?i+1:i;
+      h+='<button class="opt'+(mine===val?' sel':'')+'" data-v="'+val+'"><span class="n">'+(Q.type==='scale'?(i+1):String.fromCharCode(65+i))+'</span>'+esc(o)+'</button>';
+    });
+    $('qBody').innerHTML=h;
+    [].forEach.call(document.querySelectorAll('.opt'),function(b){b.onclick=function(){
+      [].forEach.call(document.querySelectorAll('.opt'),function(x){x.classList.remove('sel')});b.classList.add('sel');send(parseInt(b.dataset.v,10));
+    }});
+  }
+}
+try{
+  firebase.initializeApp(POLL_FIREBASE); db=firebase.database();
+  db.ref('.info/connected').on('value',function(s){var on=!!s.val();$('conn').classList.toggle('on',on);$('connTxt').textContent=on?'Connected':'Reconnecting…';});
+  db.ref('polls/'+POLL_ID+'/state').on('value',function(s){
+    var v=s.val()||{}; var nq=(typeof v.q==='number')?v.q:-1;
+    if(nq!==state.q||v.run!==state.run){state={q:nq,run:v.run||null};render();}
+  });
+}catch(e){$('connTxt').textContent='Connection error — check internet';console.error(e)}
+</script>
+</body>
+</html>
