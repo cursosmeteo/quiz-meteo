@@ -32,6 +32,14 @@ input.w:focus{border-color:var(--cyan)}
 footer{padding:.8rem 1.2rem;color:var(--muted);font-size:.75rem;text-align:center;border-top:1px solid var(--line)}
 #conn{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;margin-right:.35rem;vertical-align:middle}
 #conn.on{background:var(--green)}
+.tm{display:flex;align-items:center;gap:.6rem;margin:-.4rem 0 1rem}
+.tb{flex:1;height:.5rem;background:rgba(255,255,255,.12);border-radius:5px;overflow:hidden}
+#tBar{height:100%;background:var(--green);border-radius:5px;transition:width .25s linear}
+.tm b{font-size:1rem;min-width:2.8rem;text-align:right;color:#bbf7d0}
+.tm.low #tBar{background:var(--amber)}.tm.low b{color:#fcd34d}
+.up{display:none;margin-top:1rem;padding:.8rem 1rem;border-radius:12px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.5);color:#fecaca;font-weight:700}
+.up.on{display:block}
+.opt:disabled{opacity:.55;cursor:default}
 </style>
 </head>
 <body>
@@ -41,8 +49,10 @@ footer{padding:.8rem 1.2rem;color:var(--muted);font-size:.75rem;text-align:cente
   <div class="screen" id="scrQ">
     <div class="qn" id="qNum"></div>
     <div class="qt" id="qText"></div>
+    <div class="tm" id="tm"><div class="tb"><div id="tBar"></div></div><b id="tTxt">30 s</b></div>
     <div id="qBody"></div>
-    <div class="ok" id="qOk">✓ Answer received — you can change it until the next question.</div>
+    <div class="up" id="tUp">⏱ Time’s up — answers are closed</div>
+    <div class="ok" id="qOk"><span id="okTxt">✓ Answer received — you can change it while the timer runs.</span></div>
   </div>
 </main>
 <footer><span id="conn"></span><span id="connTxt">Connecting…</span> · Anonymous · one answer per device</footer>
@@ -53,19 +63,20 @@ footer{padding:.8rem 1.2rem;color:var(--muted);font-size:.75rem;text-align:cente
 /* ── LIVE POLL — Session 01 · edit questions here (keep the same text in poll01.html and Session01.html) ── */
 var POLL_ID = 's01';
 var POLL_TITLE = 'Weather Radar On — What Do You Already Know?';
+var POLL_TIME = 30;   /* seconds per question */
 var POLL_QUESTIONS = [
-  {type:'choice', topic:'Weather & safety', text:'What share of aviation accidents and incidents do you think involve weather as a factor?', options:['Less than 5%','5–15%','15–30%','More than 30%']},
-  {type:'choice', topic:'Weather & aviation', text:'Which statement best describes the role of meteorology in aviation?', options:['It matters mainly for light aircraft flying VFR','It affects every phase of flight — planning, take-off, en route, approach and landing','Modern avionics and autopilots have made it largely irrelevant','It is only relevant on long-haul flights']},
-  {type:'choice', topic:'050 01 · The Atmosphere', text:'What is the approximate composition of dry air by volume in the troposphere?', options:['10% oxygen, 89% nitrogen and the rest other gases','88% oxygen, 9% nitrogen and the rest other gases','21% oxygen, 78% nitrogen and the rest other gases','50% oxygen, 40% nitrogen and the rest other gases']},
-  {type:'choice', topic:'050 01 · The Atmosphere', text:'The diurnal variation in temperature is largest when:', options:['The sky is clear and winds are strong','The sky is clear and winds are weak','The sky is overcast and winds are weak','The sky is overcast and winds are strong']},
-  {type:'choice', topic:'050 01 · The Atmosphere', text:'If the QFE, QNH and QFF of an airport have the same value:', options:['The 1013.25 hPa level must be at MSL','The conditions must be as in the ISA','The airport must be at MSL and the conditions must be as in the ISA','The airport must be at MSL']},
-  {type:'choice', topic:'050 02 · Wind', text:'Wind is caused by:', options:['Mixing of fronts','Horizontal pressure differences','Earth rotation','Surface friction']},
-  {type:'choice', topic:'050 04 · Clouds & Fog', text:'The formation of a cumulonimbus (CB) depends on:', options:['Warm and humid air','Instability through a deep layer of air','Some form of lifting of the air','All of these']},
-  {type:'choice', topic:'050 06 · Air Masses & Fronts', text:'The air masses involved in the development of a polar front depression are:', options:['Polar Maritime and Polar Continental','Tropical Maritime and Polar Continental','Polar Maritime and Tropical Maritime','Tropical Continental and Polar Maritime']},
-  {type:'choice', topic:'050 07 · Pressure Systems', text:'Where does a tropical cyclone (TC) gain its energy from?', options:['The very strong winds','Energy gained directly from the sun','Latent heat from water evaporated from the ocean','The very low pressure inside the storm']},
-  {type:'choice', topic:'050 09 · Flight Hazards', text:'With which type of cloud are tornadoes normally associated?', options:['CB','CU','ST','NS']},
-  {type:'choice', topic:'050 10 · Met Information', text:'The group R20/0050 in a METAR means:', options:['Runway 20: current visibility of 500 m measured by RVR equipment','Runway 20: current RVR of 50 m measured by runway equipment','RVR of 50 m measured by RVR equipment in the last 20 minutes','Runway 20: current visibility less than 5000 m']},
-  {type:'choice', topic:'050 10 · Met Information', text:'TEMPO in a TAF means:', options:['A temporary variation lasting less than 1 h each time, and in total less than half the period indicated','A temporary variation to the main forecast lasting less than 1 h','Unpredictable conditions that may be a hazard to aviation','A change that will prevail until the end of the forecast period']}
+  {type:'choice', topic:'Weather & safety', text:'Weather is a factor in what share of aviation accidents?', options:['Less than 5%','5–15%','15–30%','More than 30%']},
+  {type:'choice', topic:'Weather & aviation', text:'When does meteorology matter in aviation?', options:['Only for VFR flights','In every phase of flight','Only on long-haul flights','Hardly — avionics handle it']},
+  {type:'choice', topic:'050 01 · Atmosphere', text:'Dry air is made of about:', options:['10% O₂ · 89% N₂','88% O₂ · 9% N₂','21% O₂ · 78% N₂','50% O₂ · 40% N₂']},
+  {type:'choice', topic:'050 01 · Atmosphere', text:'The largest day–night temperature range occurs with:', options:['Clear sky, strong wind','Clear sky, light wind','Overcast, light wind','Overcast, strong wind']},
+  {type:'choice', topic:'050 01 · Atmosphere', text:'QFE, QNH and QFF are equal. Why?', options:['1013 hPa is at sea level','ISA conditions','Airport at sea level + ISA','Airport at sea level']},
+  {type:'choice', topic:'050 02 · Wind', text:'What causes wind?', options:['Fronts','Horizontal pressure differences','Earth’s rotation','Surface friction']},
+  {type:'choice', topic:'050 04 · Clouds', text:'A cumulonimbus (CB) needs:', options:['Moist air','Deep instability','Lifting','All of these']},
+  {type:'choice', topic:'050 06 · Fronts', text:'A polar front depression forms between:', options:['Polar maritime + Polar continental','Tropical maritime + Polar continental','Polar maritime + Tropical maritime','Tropical continental + Polar maritime']},
+  {type:'choice', topic:'050 07 · Pressure systems', text:'A tropical cyclone gets its energy from:', options:['Strong winds','Direct sunlight','Warm ocean (latent heat)','Low pressure']},
+  {type:'choice', topic:'050 09 · Hazards', text:'Tornadoes are linked to:', options:['Cumulonimbus (CB)','Cumulus (CU)','Stratus (ST)','Nimbostratus (NS)']},
+  {type:'choice', topic:'050 10 · Met information', text:'In a METAR, R20/0050 means:', options:['RWY 20 visibility 500 m','RWY 20 RVR 50 m','RVR 50 m for 20 min','RWY 20 visibility < 5000 m']},
+  {type:'choice', topic:'050 10 · Met information', text:'In a TAF, TEMPO means:', options:['Short temporary changes','A permanent change','Unpredictable hazards','A change until the TAF ends']}
 ];
 var POLL_SCALE = ['Strongly disagree','Disagree','Neutral','Agree','Strongly agree'];
 var POLL_FIREBASE = {
@@ -78,7 +89,9 @@ var POLL_FIREBASE = {
   appId: "1:595212568307:web:e51bc42c187f13a6359986"
 };
 
-var db=null, state={q:-1,run:null}, device=null;
+var db=null, state={q:-1,run:null,t:0}, device=null, off=0, tick=null;
+function now(){return Date.now()+off}
+function left(){return Math.max(0,Math.ceil((state.t+POLL_TIME*1000-now())/1000))}
 function $(id){return document.getElementById(id)}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 try{device=localStorage.getItem('poll_dev');if(!device){device='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem('poll_dev',device);}}
@@ -88,9 +101,22 @@ function myAns(){try{var v=localStorage.getItem(key());return v?JSON.parse(v):nu
 function saveMine(v){try{localStorage.setItem(key(),JSON.stringify(v))}catch(e){}}
 function send(v){
   if(!db||state.q<0) return;
+  if(!left()){lock();return;}
   db.ref('polls/'+POLL_ID+'/runs/'+state.run+'/q'+state.q+'/'+device).set(v).then(function(){saveMine(v);$('qOk').classList.add('on');}).catch(function(e){alert('Could not send: '+e.message)});
 }
+function lock(){
+  [].forEach.call(document.querySelectorAll('#qBody button,#qBody input'),function(b){b.disabled=true});
+  $('tUp').classList.add('on');
+  $('okTxt').textContent='✓ Your answer was recorded.';
+}
+function runTimer(){
+  clearInterval(tick);
+  var f=function(){var l=left();$('tTxt').textContent=l?l+' s':'0 s';$('tBar').style.width=(l*100/POLL_TIME)+'%';
+    $('tm').classList.toggle('low',l>0&&l<=10);if(!l){clearInterval(tick);lock();}};
+  f();tick=setInterval(f,250);
+}
 function render(){
+  clearInterval(tick);$('tUp').classList.remove('on');$('okTxt').textContent='✓ Answer received — you can change it while the timer runs.';
   if(state.q<0||state.q>=POLL_QUESTIONS.length||!state.run){
     $('scrQ').classList.remove('on');$('scrWait').classList.add('on');
     $('waitTitle').textContent=state.q>=POLL_QUESTIONS.length?'Thank you!':'You’re in!';
@@ -121,16 +147,19 @@ function render(){
     });
     $('qBody').innerHTML=h;
     [].forEach.call(document.querySelectorAll('.opt'),function(b){b.onclick=function(){
+      if(!left()){lock();return;}
       [].forEach.call(document.querySelectorAll('.opt'),function(x){x.classList.remove('sel')});b.classList.add('sel');send(parseInt(b.dataset.v,10));
     }});
   }
+  runTimer();
 }
 try{
   firebase.initializeApp(POLL_FIREBASE); db=firebase.database();
+  db.ref('.info/serverTimeOffset').on('value',function(s){off=s.val()||0;});
   db.ref('.info/connected').on('value',function(s){var on=!!s.val();$('conn').classList.toggle('on',on);$('connTxt').textContent=on?'Connected':'Reconnecting…';});
   db.ref('polls/'+POLL_ID+'/state').on('value',function(s){
     var v=s.val()||{}; var nq=(typeof v.q==='number')?v.q:-1;
-    if(nq!==state.q||v.run!==state.run){state={q:nq,run:v.run||null};render();}
+    if(nq!==state.q||v.run!==state.run||(v.t||0)!==state.t){state={q:nq,run:v.run||null,t:v.t||0};render();}
   });
 }catch(e){$('connTxt').textContent='Connection error — check internet';console.error(e)}
 </script>
