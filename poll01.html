@@ -35,7 +35,7 @@ footer{padding:.8rem 1.2rem;color:var(--muted);font-size:.75rem;text-align:cente
 </style>
 </head>
 <body>
-<header><div class="k">ATPL 050 Meteorology · Session 1</div><h1>Live poll — Before we start</h1></header>
+<header><div class="k">ATPL 050 Meteorology · Session 1</div><h1 id="pTitle">Weather Radar On — What Do You Already Know?</h1></header>
 <main>
   <div class="screen on" id="scrWait"><div class="wait"><div class="ico">🌤</div><h2 id="waitTitle">You're in!</h2><p id="waitText">Wait for the instructor to open the first question.<br>Keep this page open.</p></div></div>
   <div class="screen" id="scrQ">
@@ -52,13 +52,20 @@ footer{padding:.8rem 1.2rem;color:var(--muted);font-size:.75rem;text-align:cente
 <script>
 /* ── LIVE POLL — Session 01 · edit questions here (keep the same text in poll01.html and Session01.html) ── */
 var POLL_ID = 's01';
+var POLL_TITLE = 'Weather Radar On — What Do You Already Know?';
 var POLL_QUESTIONS = [
-  {type:'words',  text:'What comes to mind when you hear “meteorology”?', hint:'Up to 3 words'},
-  {type:'scale',  text:'Meteorology is essential in the ATPL syllabus.'},
-  {type:'choice', text:'What share of aviation accidents and incidents do you think involve weather as a factor?', options:['Less than 5%','5–15%','15–30%','More than 30%']},
-  {type:'scale',  text:'I know how the 050 Meteorology syllabus is structured.'},
-  {type:'scale',  text:'24 sessions are enough to cover the syllabus.'},
-  {type:'scale',  text:'The assessment model (intermediate test, final test, KSA) is clear to me.'}
+  {type:'choice', topic:'Weather & safety', text:'What share of aviation accidents and incidents do you think involve weather as a factor?', options:['Less than 5%','5–15%','15–30%','More than 30%']},
+  {type:'choice', topic:'Weather & aviation', text:'Which statement best describes the role of meteorology in aviation?', options:['It matters mainly for light aircraft flying VFR','It affects every phase of flight — planning, take-off, en route, approach and landing','Modern avionics and autopilots have made it largely irrelevant','It is only relevant on long-haul flights']},
+  {type:'choice', topic:'050 01 · The Atmosphere', text:'What is the approximate composition of dry air by volume in the troposphere?', options:['10% oxygen, 89% nitrogen and the rest other gases','88% oxygen, 9% nitrogen and the rest other gases','21% oxygen, 78% nitrogen and the rest other gases','50% oxygen, 40% nitrogen and the rest other gases']},
+  {type:'choice', topic:'050 01 · The Atmosphere', text:'The diurnal variation in temperature is largest when:', options:['The sky is clear and winds are strong','The sky is clear and winds are weak','The sky is overcast and winds are weak','The sky is overcast and winds are strong']},
+  {type:'choice', topic:'050 01 · The Atmosphere', text:'If the QFE, QNH and QFF of an airport have the same value:', options:['The 1013.25 hPa level must be at MSL','The conditions must be as in the ISA','The airport must be at MSL and the conditions must be as in the ISA','The airport must be at MSL']},
+  {type:'choice', topic:'050 02 · Wind', text:'Wind is caused by:', options:['Mixing of fronts','Horizontal pressure differences','Earth rotation','Surface friction']},
+  {type:'choice', topic:'050 04 · Clouds & Fog', text:'The formation of a cumulonimbus (CB) depends on:', options:['Warm and humid air','Instability through a deep layer of air','Some form of lifting of the air','All of these']},
+  {type:'choice', topic:'050 06 · Air Masses & Fronts', text:'The air masses involved in the development of a polar front depression are:', options:['Polar Maritime and Polar Continental','Tropical Maritime and Polar Continental','Polar Maritime and Tropical Maritime','Tropical Continental and Polar Maritime']},
+  {type:'choice', topic:'050 07 · Pressure Systems', text:'Where does a tropical cyclone (TC) gain its energy from?', options:['The very strong winds','Energy gained directly from the sun','Latent heat from water evaporated from the ocean','The very low pressure inside the storm']},
+  {type:'choice', topic:'050 09 · Flight Hazards', text:'With which type of cloud are tornadoes normally associated?', options:['CB','CU','ST','NS']},
+  {type:'choice', topic:'050 10 · Met Information', text:'The group R20/0050 in a METAR means:', options:['Runway 20: current visibility of 500 m measured by RVR equipment','Runway 20: current RVR of 50 m measured by runway equipment','RVR of 50 m measured by RVR equipment in the last 20 minutes','Runway 20: current visibility less than 5000 m']},
+  {type:'choice', topic:'050 10 · Met Information', text:'TEMPO in a TAF means:', options:['A temporary variation lasting less than 1 h each time, and in total less than half the period indicated','A temporary variation to the main forecast lasting less than 1 h','Unpredictable conditions that may be a hazard to aviation','A change that will prevail until the end of the forecast period']}
 ];
 var POLL_SCALE = ['Strongly disagree','Disagree','Neutral','Agree','Strongly agree'];
 var POLL_FIREBASE = {
@@ -87,12 +94,12 @@ function render(){
   if(state.q<0||state.q>=POLL_QUESTIONS.length||!state.run){
     $('scrQ').classList.remove('on');$('scrWait').classList.add('on');
     $('waitTitle').textContent=state.q>=POLL_QUESTIONS.length?'Thank you!':'You’re in!';
-    $('waitText').innerHTML=state.q>=POLL_QUESTIONS.length?'The poll is closed. Look at the screen for the results.':'Wait for the instructor to open the first question.<br>Keep this page open.';
+    $('waitText').innerHTML=state.q>=POLL_QUESTIONS.length?'The poll is closed. Look at the screen for the results and the correct answers.':'Wait for the instructor to open the first question.<br>Keep this page open.';
     return;
   }
   var Q=POLL_QUESTIONS[state.q], mine=myAns(), h='';
   $('scrWait').classList.remove('on');$('scrQ').classList.add('on');
-  $('qNum').textContent='Question '+(state.q+1)+' of '+POLL_QUESTIONS.length;
+  $('qNum').textContent='Question '+(state.q+1)+' of '+POLL_QUESTIONS.length+(Q.topic?' · '+Q.topic:'');
   $('qText').textContent=Q.text;
   $('qOk').classList.toggle('on',mine!==null);
   if(Q.type==='words'){
